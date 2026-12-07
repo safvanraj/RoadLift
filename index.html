@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en-CA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- SECURITY: Content Security Policy. The browser will ONLY load scripts,
+       styles, images and data from the places listed here. This blocks most
+       cross-site scripting (XSS) attacks. No inline scripts are allowed. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://tile.openstreetmap.org; connect-src https://nominatim.openstreetmap.org https://router.project-osrm.org https://overpass-api.de https://maps.mail.ru https://overpass.private.coffee https://overpass.kumi.systems; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>RoadLift — Towing Cost Estimator</title>
+  <meta name="description" content="Estimate towing costs across Canada, see the driving route on a map, and find nearby tow companies, repair garages and gas stations.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2316181b'/%3E%3Cpath d='M16 6v10a5 5 0 1 1-5-5' fill='none' stroke='%23ffd60a' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&display=swap">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <a class="skip" href="#estimator">Skip to the estimator</a>
+
+  <header class="top">
+    <div class="wrap top-in">
+      <a class="brand" href="#" aria-label="RoadLift home">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7"/><path d="M16 6v10a5 5 0 1 1-5-5"/></svg>
+        RoadLift
+      </a>
+      <nav class="nav" aria-label="Main">
+        <a href="#estimator">Estimate</a>
+        <a href="#nearby">Nearby help</a>
+        <a href="#how">How pricing works</a>
+      </nav>
+      <p class="sos">Emergency or injuries? Call <strong>911</strong></p>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="wrap hero-in">
+      <div>
+        <h1>Know your tow cost before the truck shows up.</h1>
+        <p class="lead">Enter where your vehicle is and where it needs to go. We map the route, estimate a fair price range, and show tow companies, garages and gas stations nearby.</p>
+      </div>
+      <svg class="truck" viewBox="0 0 420 170" role="img" aria-label="Illustration of a tow truck towing a car">
+        <defs>
+          <linearGradient id="g-body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe14d"/><stop offset="1" stop-color="#f2b705"/></linearGradient>
+          <linearGradient id="g-car" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9edf1"/><stop offset="1" stop-color="#a9b3bd"/></linearGradient>
+        </defs>
+        <ellipse cx="210" cy="152" rx="200" ry="8" fill="#000" opacity=".35"/>
+        <!-- truck (the "rig" group bounces gently; animation is in styles.css) -->
+        <g class="rig">
+          <rect x="150" y="62" width="150" height="62" rx="6" fill="url(#g-body)"/>
+          <path d="M300 124V58h52l34 34v32z" fill="url(#g-body)"/>
+          <path d="M310 66h38l24 26h-62z" fill="#1d2a36" opacity=".85"/>
+          <rect class="beacon" x="300" y="44" width="34" height="9" rx="4" fill="#ff5a1f"/>
+          <path d="M168 62 L96 24" stroke="#2b2f34" stroke-width="9" stroke-linecap="round"/>
+          <path d="M96 24 L96 70" stroke="#2b2f34" stroke-width="3"/>
+          <path d="M96 70a8 8 0 1 1-8 8" fill="none" stroke="#2b2f34" stroke-width="4" stroke-linecap="round"/>
+          <rect x="150" y="96" width="236" height="10" fill="#000" opacity=".12"/>
+        </g>
+        <!-- wheels spin; the cross on each hub shows the turning -->
+        <g class="wheel"><circle cx="190" cy="128" r="20" fill="#16181b"/><circle cx="190" cy="128" r="8" fill="#c9cfd6"/><path d="M190 121v14M183 128h14" stroke="#16181b" stroke-width="2.5"/></g>
+        <g class="wheel"><circle cx="340" cy="128" r="20" fill="#16181b"/><circle cx="340" cy="128" r="8" fill="#c9cfd6"/><path d="M340 121v14M333 128h14" stroke="#16181b" stroke-width="2.5"/></g>
+        <!-- towed car, tilted; the outer group sways from the hook -->
+        <g class="towed">
+          <g transform="rotate(-9 90 120)">
+            <path d="M10 118c0-14 8-22 22-24l22-18h58l26 18c14 2 20 10 20 24z" fill="url(#g-car)"/>
+            <path d="M60 80h22v14H46zM90 80h20l18 14H90z" fill="#1d2a36" opacity=".8"/>
+            <g class="wheel"><circle cx="44" cy="122" r="16" fill="#16181b"/><circle cx="44" cy="122" r="6" fill="#c9cfd6"/><path d="M44 117v10M39 122h10" stroke="#16181b" stroke-width="2"/></g>
+            <g class="wheel"><circle cx="128" cy="122" r="16" fill="#16181b"/><circle cx="128" cy="122" r="6" fill="#c9cfd6"/><path d="M128 117v10M123 122h10" stroke="#16181b" stroke-width="2"/></g>
+          </g>
+        </g>
+      </svg>
+    </div>
+    <div class="road" aria-hidden="true"></div>
+  </section>
+
+  <main>
+    <section id="estimator" class="band">
+      <div class="wrap tool">
+        <form id="form" class="card form" novalidate autocomplete="off">
+          <h2>Your tow</h2>
+
+          <div class="field">
+            <label for="region">Province / area</label>
+            <select id="region" name="region"></select>
+          </div>
+
+          <fieldset class="field place" data-role="pickup">
+            <legend>Pick-up location <span class="dot dot-a" aria-hidden="true">A</span></legend>
+            <div class="row">
+              <input id="pickup" type="search" maxlength="200" placeholder="Street address or place, e.g. 100 Queen St W, Toronto" aria-describedby="pickup-status">
+              <button type="button" class="btn ghost" data-search="pickup">Search</button>
+            </div>
+            <button type="button" class="link" id="locate">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
+              Use my current location
+            </button>
+            <ul class="results" id="pickup-results" hidden></ul>
+            <p class="status" id="pickup-status" role="status"></p>
+          </fieldset>
+
+          <fieldset class="field place" data-role="dropoff">
+            <legend>Drop-off location <span class="dot dot-b" aria-hidden="true">B</span></legend>
+            <div class="row">
+              <input id="dropoff" type="search" maxlength="200" placeholder="Garage, dealer or home address" aria-describedby="dropoff-status">
+              <button type="button" class="btn ghost" data-search="dropoff">Search</button>
+            </div>
+            <ul class="results" id="dropoff-results" hidden></ul>
+            <p class="status" id="dropoff-status" role="status"></p>
+          </fieldset>
+
+          <div class="grid2">
+            <div class="field">
+              <label for="vehicle">Vehicle</label>
+              <select id="vehicle" name="vehicle"></select>
+            </div>
+            <div class="field">
+              <label for="timing">When</label>
+              <select id="timing" name="timing"></select>
+            </div>
+          </div>
+
+          <fieldset class="field">
+            <legend>Extra services</legend>
+            <div id="extras" class="checks"></div>
+          </fieldset>
+
+          <div class="grid2">
+            <div class="field">
+              <label for="distance">Distance (km)</label>
+              <input id="distance" name="distance" type="number" inputmode="decimal" min="0" max="1000" step="0.1" value="15">
+              <small>Filled in from the route. You can change it.</small>
+            </div>
+            <div class="field">
+              <label for="storage">Storage days</label>
+              <input id="storage" name="storage" type="number" inputmode="numeric" min="0" max="30" step="1" value="0">
+              <small>If the car waits at the tow yard.</small>
+            </div>
+          </div>
+          <button type="button" class="btn ghost small" id="reset">Clear form</button>
+        </form>
+
+        <aside class="card result" aria-live="polite">
+          <p class="result-label">Estimated total, tax included</p>
+          <p class="price" id="price">$0</p>
+          <p class="trip" id="trip">Add a pick-up and drop-off to see the route.</p>
+          <table class="lines">
+            <thead><tr><th scope="col">Item</th><th scope="col">Low</th><th scope="col">High</th></tr></thead>
+            <tbody id="lines"></tbody>
+            <tfoot id="totals"></tfoot>
+          </table>
+          <div class="actions">
+            <button type="button" class="btn" id="copy">Copy estimate</button>
+            <a class="btn ghost" href="#nearby" id="find-tow">Find tow companies</a>
+          </div>
+          <p class="note">This is an estimate using <strong>sample rates</strong>, not a quote. Always ask the tow operator for their price before they hook up your vehicle.</p>
+        </aside>
+      </div>
+    </section>
+
+    <section id="nearby" class="band dark">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Nearby help</h2>
+          <p>Places around your pick-up point, from OpenStreetMap. Pick a location above first, or move the map and search this area.</p>
+        </div>
+        <div class="maptool">
+          <div class="mapbox">
+            <div id="map" aria-label="Map showing the route and nearby places"></div>
+          </div>
+          <div class="places">
+            <div class="filters" role="group" aria-label="Filter places">
+              <button type="button" class="chip on" data-filter="all" aria-pressed="true">All</button>
+              <button type="button" class="chip" data-filter="tow" aria-pressed="false">Towing</button>
+              <button type="button" class="chip" data-filter="repair" aria-pressed="false">Repair</button>
+              <button type="button" class="chip" data-filter="fuel" aria-pressed="false">Gas</button>
+            </div>
+            <div class="row">
+              <label class="sr" for="radius">Search radius</label>
+              <select id="radius">
+                <option value="5">Within 5 km</option>
+                <option value="10" selected>Within 10 km</option>
+                <option value="25">Within 25 km</option>
+              </select>
+              <button type="button" class="btn small" id="search-area">Search this area</button>
+            </div>
+            <p class="status" id="places-status" role="status">No search yet.</p>
+            <p class="more" id="more-tow" hidden></p>
+            <ol class="plist" id="plist"></ol>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="how" class="band">
+      <div class="wrap how">
+        <div>
+          <h2>How tow pricing works</h2>
+          <p>Most tows in Canada are a <strong>hook-up fee</strong> plus a <strong>price per kilometre</strong>. After that come extras: night or weekend calls, winching a car out of a ditch, a flatbed for AWD or electric vehicles, and storage at the tow yard.</p>
+          <p>Prices change by city and company. Some provinces publish rules or maximum rates. Ontario's are at <a href="https://www.ontario.ca/TowStorageRates" rel="noopener noreferrer" target="_blank">Ontario.ca</a>.</p>
+        </div>
+        <ul class="tips">
+          <li><strong>Ask for the price first.</strong> Get the rate before the truck hooks up your vehicle.</li>
+          <li><strong>Ask for ID.</strong> Note the company name, truck number and driver's name.</li>
+          <li><strong>Get an itemized bill.</strong> Every charge should be listed separately.</li>
+          <li><strong>Check your coverage.</strong> Your insurance or roadside membership may pay for the tow.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap">
+      <p><strong>RoadLift</strong> — a learning project. Prices are sample estimates, not quotes.</p>
+      <p>Map data © <a href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer" target="_blank">OpenStreetMap contributors</a>. Routing by OSRM. Place search by Nominatim and Overpass.</p>
+    </div>
+  </footer>
+
+  <a class="mini" id="mini" href="#price" aria-label="See price breakdown"><span>Estimate</span> <strong id="mini-price">$0</strong></a>
+  <div class="toast" id="toast" role="status" hidden></div>
+
+  <script src="vendor/leaflet/leaflet.js"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
